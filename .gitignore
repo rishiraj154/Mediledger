@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+node_modules/
+blockchain/artifacts/
+blockchain/cache/
+blockchain/deployed.json
+mediledger.db
+.env
+logs/
+.pytest_cache/

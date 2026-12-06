@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>MediLedger — Patient Monitor</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body data-role="{{ role }}" data-name="{{ name }}">
+  <aside class="side">
+    <div class="logo-wrap">
+      <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+      <div>
+        <div class="logo">MediLedger</div>
+        <div class="logo-sub">Patient Telemetry</div>
+      </div>
+    </div>
+
+    <nav aria-label="Main navigation">
+      <a href="#" data-v="dashboard" class="on">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Overview</span>
+      </a>
+      <a href="#" data-v="patients">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Patients</span>
+      </a>
+      <a href="#" data-v="history">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="M9 15h6"/></svg>
+        <span>Patient History</span>
+      </a>
+      <a href="#" data-v="shifts">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Shifts</span>
+      </a>
+      <a href="#" data-v="alerts">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Alerts</span>
+        <span id="nav-alert-badge" class="nav-badge" hidden>0</span>
+      </a>
+      {% if role == 'Admin' %}
+      <a href="#" data-v="logs">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Access Logs</span>
+      </a>
+      <a href="#" data-v="users">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Staff</span>
+        <span id="nav-staff-badge" class="nav-badge" hidden>0</span>
+      </a>
+      {% endif %}
+      <form method="post" action="/logout" class="logout-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="logout-btn">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Sign out</span>
+        </button>
+      </form>
+    </nav>
+  </aside>
+
+  <main class="main-wrap">
+    <header class="topbar">
+      <div>
+        <h2 id="title">Overview</h2>
+        <div class="muted small" id="subtitle">Live patient vitals, NEWS2 risk, and ECG monitoring</div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="live-pill on" id="toggle-live" title="Pause or resume live updates">
+          <span class="live-dot"></span>
+          <span id="live-label">Live stream</span>
+        </button>
+        <button type="button" class="btn-ghost" id="btn-refresh">Refresh</button>
+        <div class="user-chip">
+          <span class="user-name">{{ name }}</span>
+          <span class="role-badge role-{{ role }}">{{ role }}</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- OVERVIEW -->
+    <section id="v-dashboard" class="view">
+      <div class="stats">
+        <div class="card stat-card">
+          <small>Admitted patients</small>
+          <b id="s-patients">-</b>
+          <span class="stat-sub">Currently in ward</span>
+        </div>
+        <div class="card stat-card">
+          <small>Active sensors</small>
+          <b id="s-devices">-</b>
+          <span class="stat-sub">Seen in last 30s</span>
+        </div>
+        <div class="card stat-card">
+          <small>Readings today</small>
+          <b id="s-readings">-</b>
+          <span class="stat-sub">Recorded today</span>
+        </div>
+        <div class="card stat-card" id="stat-alert-card">
+          <small>Open alerts</small>
+          <b id="s-alerts">-</b>
+          <span class="stat-sub">Unacknowledged</span>
+        </div>
+      </div>
+
+      <div class="section-bar">
+        <h4>Ward Monitor</h4>
+        <div class="filter-group" id="dash-filters">
+          <button type="button" class="chip active" data-filter="all">All</button>
+          <button type="button" class="chip" data-filter="Normal">Normal</button>
+          <button type="button" class="chip" data-filter="Elevated">Elevated</button>
+          <button type="button" class="chip" data-filter="Critical">Critical</button>
+        </div>
+      </div>
+      <div id="live" class="grid"></div>
+    </section>
+
+    <!-- PATIENTS -->
+    <section id="v-patients" class="view" hidden>
+      <div class="toolbar">
+        <div class="filter-group" id="patient-status-filters">
+          <button type="button" class="chip active" data-ps="all">All</button>
+          <button type="button" class="chip" data-ps="Admitted">Admitted</button>
+          <button type="button" class="chip" data-ps="Discharged">Discharged</button>
+        </div>
+        <input class="search-in" id="patient-search" placeholder="Search by ID, name, diagnosis, or allergy">
+        {% if role == 'Admin' %}
+        <button type="button" class="btn-primary-sm" id="toggle-add-patient">Add patient</button>
+        {% endif %}
+      </div>
+
+      {% if role == 'Admin' %}
+      <form id="patient-form" class="card mb-3" hidden>
+        <h6 class="mb-3">Admit new patient</h6>
+        <div class="row g-2">
+          <div class="col-md-2"><label class="field-label">ID</label><input class="form-control form-control-sm" name="id" placeholder="P004" required maxlength="12"></div>
+          <div class="col-md-3"><label class="field-label">Name</label><input class="form-control form-control-sm" name="name" placeholder="Full name" required></div>
+          <div class="col-md-1"><label class="field-label">Age</label><input class="form-control form-control-sm" name="age" type="number" min="0" max="130"></div>
+          <div class="col-md-2"><label class="field-label">Gender</label><select class="form-select form-select-sm" name="gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+          <div class="col-md-2"><label class="field-label">Blood group</label><select class="form-select form-select-sm" name="blood_group"><option>O+</option><option>O-</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option></select></div>
+          <div class="col-md-2"><label class="field-label">Allergies</label><input class="form-control form-control-sm" name="allergies" placeholder="None"></div>
+          <div class="col-md-4"><label class="field-label">Diagnoses</label><input class="form-control form-control-sm" name="diagnoses" placeholder="Hypertension, Diabetes"></div>
+          <div class="col-md-4"><label class="field-label">Medications</label><input class="form-control form-control-sm" name="medications" placeholder="Metformin 500mg"></div>
+          <div class="col-md-4">
+            <label class="field-label">Assign to staff (doctors / nurses)</label>
+            <div id="patient-staff-picker" class="multi-picker"></div>
+          </div>
+          <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+            <button type="button" class="btn-ghost" id="btn-cancel-add-patient">Cancel</button>
+            <button class="btn-primary-sm" type="submit">Admit patient</button>
+          </div>
+        </div>
+      </form>
+      {% endif %}
+
+      <div class="card table-card">
+        <table class="table table-dark table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Patient</th>
+              <th>Admission</th>
+              <th>Clinical profile</th>
+              <th>Latest vitals</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="t-patients"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- WHOLE PATIENT HISTORY TAB -->
+    <section id="v-history" class="view" hidden>
+      <div class="toolbar">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <label class="field-label mb-0" for="history-patient-select">Select patient:</label>
+          <select id="history-patient-select" class="form-select form-select-sm" style="min-width:240px;"></select>
+        </div>
+        <div class="d-flex gap-2" id="history-top-actions"></div>
+      </div>
+      <div id="history-workspace"></div>
+    </section>
+
+    <!-- SHIFTS TAB -->
+    <section id="v-shifts" class="view" hidden>
+      {% if role == 'Admin' %}
+      <form id="shift-form" class="card mb-3">
+        <h6 class="mb-3">Assign doctor or nurse shift to patient</h6>
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3">
+            <label class="field-label">Registered patient</label>
+            <select class="form-select form-select-sm" name="patient_id" id="shift-patient-select" required></select>
+          </div>
+          <div class="col-md-3">
+            <label class="field-label">Doctor / Nurse</label>
+            <select class="form-select form-select-sm" name="username" id="shift-staff-select" required></select>
+          </div>
+          <div class="col-md-2">
+            <label class="field-label">Shift</label>
+            <select class="form-select form-select-sm" name="shift_type" required>
+              <option>Morning (06:00-14:00)</option>
+              <option>Evening (14:00-22:00)</option>
+              <option>Night (22:00-06:00)</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="field-label">Date</label>
+            <input class="form-control form-control-sm" type="date" name="shift_date" id="shift-date-in" required>
+          </div>
+          <div class="col-md-2">
+            <button class="btn-primary-sm w-100" type="submit">Assign shift</button>
+          </div>
+          <div class="col-12">
+            <input class="form-control form-control-sm" name="notes" placeholder="Shift instructions / handover focus (optional)">
+          </div>
+        </div>
+      </form>
+      {% endif %}
+
+      <div class="card table-card">
+        <table class="table table-dark table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Shift</th>
+              <th>Patient</th>
+              <th>Assigned Staff</th>
+              <th>Role</th>
+              <th>Notes</th>
+              {% if role == 'Admin' %}<th class="text-end">Action</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody id="t-shifts"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ALERTS -->
+    <section id="v-alerts" class="view" hidden>
+      <div class="toolbar">
+        <div class="filter-group" id="alert-filters">
+          <button type="button" class="chip active" data-af="all">All</button>
+          <button type="button" class="chip" data-af="open">Open</button>
+          <button type="button" class="chip" data-af="ack">Acknowledged</button>
+        </div>
+        <input class="search-in" id="alert-search" placeholder="Filter by patient or message">
+      </div>
+      <div class="card table-card">
+        <table class="table table-dark table-hover align-middle mb-0">
+          <thead><tr><th>Time</th><th>Patient</th><th>Details</th><th class="text-end">State</th></tr></thead>
+          <tbody id="t-alerts"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ACCESS LOGS -->
+    <section id="v-logs" class="view" hidden>
+      <div class="toolbar">
+        <input class="search-in" id="log-search" placeholder="Filter access logs">
+        <span class="muted small" id="log-count"></span>
+      </div>
+      <div class="card table-card">
+        <table class="table table-dark table-hover align-middle mb-0">
+          <thead><tr><th>#</th><th>Patient</th><th>Event</th><th>Time</th></tr></thead>
+          <tbody id="t-logs"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- STAFF & APPROVALS -->
+    <section id="v-users" class="view" hidden>
+      <div id="pending-reg-card" class="card mb-3" hidden>
+        <h6 class="mb-2">Pending Doctor / Nurse Account Requests</h6>
+        <p class="muted small mb-2">Verify identity and select registered patients before approving access.</p>
+        <div class="table-card">
+          <table class="table table-dark table-sm align-middle mb-0">
+            <thead><tr><th>Username</th><th>Full name</th><th>Role</th><th>Requested</th><th>Assign patients</th><th class="text-end">Decision</th></tr></thead>
+            <tbody id="t-pending-regs"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <form id="user-form" class="card mb-3">
+        <h6 class="mb-3">Add staff user directly</h6>
+        <div class="row g-2 align-items-end">
+          <div class="col-md-2">
+            <label class="field-label">Username</label>
+            <input class="form-control form-control-sm" name="username" placeholder="doctor2" required>
+          </div>
+          <div class="col-md-2">
+            <label class="field-label">Password</label>
+            <input class="form-control form-control-sm" name="password" type="password" required>
+          </div>
+          <div class="col-md-2">
+            <label class="field-label">Full name</label>
+            <input class="form-control form-control-sm" name="full_name" placeholder="Dr. Maya">
+          </div>
+          <div class="col-md-2">
+            <label class="field-label">Role</label>
+            <select class="form-select form-select-sm" name="role"><option>Doctor</option><option>Nurse</option><option>Admin</option></select>
+          </div>
+          <div class="col-md-3">
+            <label class="field-label">Assign registered patients</label>
+            <div id="user-add-patients-picker" class="multi-picker"></div>
+          </div>
+          <div class="col-md-1">
+            <button class="btn-primary-sm w-100" type="submit">Add</button>
+          </div>
+        </div>
+        <div id="user-msg" class="small mt-2"></div>
+      </form>
+      <div class="card table-card">
+        <table class="table table-dark table-hover align-middle mb-0">
+          <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>Patients</th><th class="text-end">Action</th></tr></thead>
+          <tbody id="t-users"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop-custom" id="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h5 id="modal-title">Details</h5>
+        <button type="button" class="btn-ghost" id="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div id="modal-body" class="modal-body-custom"></div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toast-stack" aria-live="polite"></div>
+
+  <script src="/static/js/main.js"></script>
+</body>
+</html>

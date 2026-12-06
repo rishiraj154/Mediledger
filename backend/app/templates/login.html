@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — MediLedger</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <form method="post" class="card login-card" id="login-form">
+      <div class="login-brand">
+        <svg class="brand-mark" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+        <div>
+          <h1>MediLedger</h1>
+          <p class="muted mb-0">Patient monitoring &amp; audit portal</p>
+        </div>
+      </div>
+
+      {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="field-group">
+        <label class="field-label" for="u-in">Username</label>
+        <input id="u-in" name="username" autocomplete="username" required autofocus>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="p-in">Password</label>
+        <div class="pwd-wrap">
+          <input id="p-in" name="password" type="password" autocomplete="current-password" required>
+          <button type="button" class="pwd-toggle" id="toggle-pwd">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary-solid">Sign in</button>
+
+      <div class="demo-roles">
+        <span class="muted">Demo accounts:</span>
+        <button type="button" class="link-btn role-pill" data-u="admin" data-p="admin123">admin</button>
+        <span class="muted">&middot;</span>
+        <button type="button" class="link-btn role-pill" data-u="doctor1" data-p="doc123">doctor1</button>
+        <span class="muted">&middot;</span>
+        <button type="button" class="link-btn role-pill" data-u="nurse1" data-p="nurse123">nurse1</button>
+      </div>
+
+      <div class="text-center pt-1" style="font-size:0.8rem;">
+        <span class="muted">New doctor or nurse?</span>
+        <a href="/register" style="color:var(--blue);text-decoration:none;">Request an account</a>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    const pIn = document.getElementById("p-in");
+    const tBtn = document.getElementById("toggle-pwd");
+    tBtn.onclick = () => {
+      const show = pIn.type === "password";
+      pIn.type = show ? "text" : "password";
+      tBtn.textContent = show ? "Hide" : "Show";
+    };
+    document.querySelectorAll(".role-pill").forEach((b) => {
+      b.onclick = () => {
+        document.getElementById("u-in").value = b.dataset.u;
+        pIn.value = b.dataset.p;
+        document.querySelectorAll(".role-pill").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+      };
+    });
+  </script>
+</body>
+</html>

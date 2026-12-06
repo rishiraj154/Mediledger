@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Request Account — MediLedger</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <form method="post" class="card login-card" id="register-form">
+      <div class="login-brand">
+        <svg class="brand-mark" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+        <div>
+          <h1>MediLedger</h1>
+          <p class="muted mb-0">Request Doctor or Nurse account</p>
+        </div>
+      </div>
+
+      {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+      {% if success %}
+        <div class="ok" style="padding:10px;line-height:1.4;" role="status">{{ success }}</div>
+      {% endif %}
+
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="field-group">
+        <label class="field-label" for="fn-in">Full name</label>
+        <input id="fn-in" name="full_name" placeholder="Dr. Maya / Nurse Alex" required autofocus>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="u-in">Username</label>
+        <input id="u-in" name="username" placeholder="e.g. doctor2" autocomplete="username" required>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="r-in">Role</label>
+        <select id="r-in" name="role" style="width:100%;padding:8px 11px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--txt);">
+          <option value="Doctor">Doctor</option>
+          <option value="Nurse">Nurse</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="p-in">Password</label>
+        <div class="pwd-wrap">
+          <input id="p-in" name="password" type="password" minlength="4" placeholder="At least 4 characters" autocomplete="new-password" required>
+          <button type="button" class="pwd-toggle" id="toggle-pwd">Show</button>
+        </div>
+      </div>
+
+      <p class="muted mb-0" style="font-size:0.76rem;">
+        Your account will not become active until an administrator verifies and approves your request.
+      </p>
+
+      <button type="submit" class="btn-primary-solid">Submit account request</button>
+
+      <div class="demo-roles" style="justify-content:center;">
+        <a href="/login" style="color:var(--blue);text-decoration:none;">Back to sign in</a>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    const pIn = document.getElementById("p-in");
+    const tBtn = document.getElementById("toggle-pwd");
+    tBtn.onclick = () => {
+      const show = pIn.type === "password";
+      pIn.type = show ? "text" : "password";
+      tBtn.textContent = show ? "Hide" : "Show";
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+services:
+  hardhat:
+    image: node:22-alpine
+    working_dir: /bc
+    volumes:
+      - ./blockchain:/bc
+    command: sh -c "npx hardhat node --hostname 0.0.0.0"
+    ports:
+      - "8545:8545"
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+    command: mosquitto -c /mosquitto-no-auth.conf
+
+  backend:
+    build: .
+    environment:
+      - RPC_URL=http://hardhat:8545
+      - MQTT_HOST=mosquitto
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-prod}
+      - SENSOR_API_KEY=${SENSOR_API_KEY:-sensor-secret-key}
+      - PATIENT_SALT=${PATIENT_SALT:-mediledger-salt-v1}
+    ports:
+      - "5000:5000"
+    depends_on:
+      - hardhat
+      - mosquitto
